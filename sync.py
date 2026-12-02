@@ -235,7 +235,9 @@ FULL_PATTERNS = ["/animation_meta/u*.json", "/u*/*-body.png", "/u*/*-bul*.png", 
 
 def sparse(up: Path, mode: str, patterns: list[str], commit: str) -> None:
     """用 sparse checkout 一次批次下載需要的檔案。"""
-    res = subprocess.run(["git", "sparse-checkout", mode, "--no-cone", "--stdin"], cwd=up, text=True,
+    # --no-cone 只有 set 接受；add 會沿用 set 時設定的模式，帶了反而報錯「unknown option」
+    opts = ["--no-cone"] if mode == "set" else []
+    res = subprocess.run(["git", "sparse-checkout", mode, *opts, "--stdin"], cwd=up, text=True,
                          input="\n".join(patterns) + "\n", capture_output=True)
     if res.returncode != 0:
         raise RuntimeError(f"sparse-checkout 失敗：{res.stderr.strip()[:500]}")
